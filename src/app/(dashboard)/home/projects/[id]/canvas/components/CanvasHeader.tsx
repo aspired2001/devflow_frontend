@@ -1,10 +1,16 @@
 "use client"
 
+import { useState } from "react"
 import Link from "next/link"
-import { ArrowLeft, Layers, Save } from "lucide-react"
+import { ArrowLeft, Layers, Save, BookMarked, Cpu } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { VersionHistoryPanel } from "../../../components/VersionHistoryPanel"
+import { AdrPanel } from "./AdrPanel"
+import { AiReviewPanel } from "./AiReviewPanel"
+
+// ── Types ─────────────────────────────────────────────────────────────────────
 
 interface CanvasHeaderProps {
     projectId: string
@@ -15,9 +21,10 @@ interface CanvasHeaderProps {
     onVersionRestored: () => void
 }
 
-// Rendered inside renderTopRightUI — floats in the top-right of Excalidraw.
-// We also render the left section (back + project name) via absolute positioning
-// outside Excalidraw since renderTopRightUI only controls the top-right slot.
+// ── Right section ─────────────────────────────────────────────────────────────
+// Rendered inside Excalidraw's renderTopRightUI slot.
+// Owns panel open/close state so the buttons live where the user expects them.
+
 export function CanvasHeaderRight({
     projectId,
     isDirty,
@@ -25,24 +32,82 @@ export function CanvasHeaderRight({
     onSave,
     onVersionRestored,
 }: Omit<CanvasHeaderProps, "projectName">) {
+    const [adrOpen, setAdrOpen] = useState(false)
+    const [aiOpen,  setAiOpen]  = useState(false)
+
     return (
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <VersionHistoryPanel projectId={projectId} onRestored={onVersionRestored} />
-            <Button
-                size="sm"
-                onClick={onSave}
-                disabled={isSaving || !isDirty}
-                className="gap-1.5 h-8"
-            >
-                <Save className="size-3.5" />
-                {isSaving ? "Saving..." : "Save Version"}
-            </Button>
-        </div>
+        <>
+            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+
+                {/* Decision Log */}
+                <Tooltip>
+                    <TooltipTrigger asChild>
+                        <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setAdrOpen(true)}
+                            className="gap-1.5 h-8 text-xs"
+                        >
+                            <BookMarked className="size-3.5" />
+                            <span className="hidden sm:inline">Decisions</span>
+                        </Button>
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom">
+                        <p className="text-xs">Architecture Decision Log</p>
+                    </TooltipContent>
+                </Tooltip>
+
+                {/* AI Review */}
+                <Tooltip>
+                    <TooltipTrigger asChild>
+                        <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setAiOpen(true)}
+                            className="gap-1.5 h-8 text-xs"
+                        >
+                            <Cpu className="size-3.5" />
+                            <span className="hidden sm:inline">AI Review</span>
+                        </Button>
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom">
+                        <p className="text-xs">Review architecture with AI</p>
+                    </TooltipContent>
+                </Tooltip>
+
+                {/* Version history */}
+                <VersionHistoryPanel projectId={projectId} onRestored={onVersionRestored} />
+
+                {/* Save */}
+                <Button
+                    size="sm"
+                    onClick={onSave}
+                    disabled={isSaving || !isDirty}
+                    className="gap-1.5 h-8"
+                >
+                    <Save className="size-3.5" />
+                    {isSaving ? "Saving..." : "Save Version"}
+                </Button>
+            </div>
+
+            {/* Panels — rendered outside the button row so they don't affect layout */}
+            <AdrPanel
+                projectId={projectId}
+                open={adrOpen}
+                onClose={() => setAdrOpen(false)}
+            />
+            <AiReviewPanel
+                projectId={projectId}
+                open={aiOpen}
+                onClose={() => setAiOpen(false)}
+            />
+        </>
     )
 }
 
-// Left section — back button + project name + unsaved badge.
-// Rendered as an absolute overlay on the canvas container (outside Excalidraw).
+// ── Left section ──────────────────────────────────────────────────────────────
+// Unchanged from the original — absolute overlay top-left of the canvas.
+
 export function CanvasHeaderLeft({
     projectId,
     projectName,
@@ -61,8 +126,6 @@ export function CanvasHeaderLeft({
                 gap:           8,
                 padding:       "0 12px",
                 pointerEvents: "all",
-                // Doesn't cover the canvas — only the top-left corner
-                // Excalidraw's own toolbar sits at top-left but starts at ~56px
             }}
         >
             <Button variant="ghost" size="icon" className="size-8 bg-white shadow-sm" asChild>
@@ -73,13 +136,13 @@ export function CanvasHeaderLeft({
 
             <div
                 style={{
-                    display:      "flex",
-                    alignItems:   "center",
-                    gap:          6,
-                    background:   "#ffffffee",
-                    border:       "1px solid #e5e7eb",
-                    borderRadius: 8,
-                    padding:      "4px 10px",
+                    display:        "flex",
+                    alignItems:     "center",
+                    gap:            6,
+                    background:     "#ffffffee",
+                    border:         "1px solid #e5e7eb",
+                    borderRadius:   8,
+                    padding:        "4px 10px",
                     backdropFilter: "blur(4px)",
                 }}
             >
