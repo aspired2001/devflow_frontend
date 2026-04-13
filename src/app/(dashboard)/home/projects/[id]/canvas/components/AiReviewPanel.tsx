@@ -135,7 +135,7 @@ const StatBar = memo(function StatBar({ data }: { data: AnalyzeResult }) {
     }
 
     return (
-        <div className="flex gap-1.5 bg-muted/40 border border-border rounded-xl p-2.5">
+        <div className="flex gap-1.5 bg-muted/40 border border-border rounded-xl p-2">
             {(Object.keys(counts) as (keyof typeof counts)[]).map((label) => {
                 const count = counts[label]
                 const { active, bg } = palette[label]
